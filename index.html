@@ -75,6 +75,7 @@ td.nth{color:var(--sub);font-size:13px;white-space:nowrap}
 .pager button:disabled{color:#c3c7cc;cursor:default;background:#f7f8f9}
 .pager input{width:52px;height:34px;border:1px solid #cfd3d8;border-radius:4px;text-align:center;font:inherit}
 .pager span{color:var(--sub);margin:0 4px}
+.pager span.wpl{color:var(--ink);font-weight:500;background:#fff;border:1px solid var(--line);border-radius:4px;padding:6px 10px;margin:0 6px}
 td.nm{text-decoration:underline;text-underline-offset:3px}
 .prog{display:inline-block;width:120px;text-align:left}
 .prog .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#333}
@@ -153,7 +154,7 @@ const IC={
   open:'<svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
 };
 let F='all',PS=10,PG=1;
-const ROWS=10; // 이 표 한 쪽에 보이는 줄 수
+const ROWS=10; // 이 표 한 쪽에 보이는 줄 수(대략 — 웹 쪽 단위로 끊음)
 const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Number(n).toLocaleString();
@@ -194,11 +195,15 @@ function draw(){
   const list=TASKS.filter(t=>(F==='all'||t.st===F)&&(!q||t.name.includes(q)||t.id.includes(q)));
   list.sort((a,b)=>(a.rank??1e9)-(b.rank??1e9));
   document.getElementById('cnt').textContent='총 '+list.length+'개';
-  const pages=Math.max(1,Math.ceil(list.length/ROWS));
-  PG=Math.min(Math.max(1,PG),pages);
-  const rows=list.slice((PG-1)*ROWS,PG*ROWS);
-  // 같은 웹 쪽은 한 칸으로 묶기
+  // 웹 쪽이 중간에 끊기지 않게: 웹 쪽 묶음을 통째로 담아 10줄 안팎으로 한 쪽을 만듦
   const wp=t=>t.rank==null?'-':Math.floor(t.rank/PS)+1;
+  const groups=[];list.forEach(t=>{const g=groups[groups.length-1];if(g&&g.p===wp(t))g.r.push(t);else groups.push({p:wp(t),r:[t]})});
+  const book=[];groups.forEach(g=>{const b=book[book.length-1];if(b&&b.n+g.r.length<=ROWS){b.g.push(g);b.n+=g.r.length}else book.push({g:[g],n:g.r.length})});
+  const pages=Math.max(1,book.length);
+  PG=Math.min(Math.max(1,PG),pages);
+  const cur=book[PG-1]||{g:[],n:0};
+  const rows=cur.g.flatMap(g=>g.r);
+  const wpLabel=cur.g.length?(cur.g[0].p===cur.g[cur.g.length-1].p?`웹 ${cur.g[0].p}쪽`:`웹 ${cur.g[0].p}~${cur.g[cur.g.length-1].p}쪽`):'';
   const span=rows.map((t,i)=>{if(i>0&&wp(rows[i-1])===wp(t))return 0;let n=1;while(i+n<rows.length&&wp(rows[i+n])===wp(t))n++;return n;});
   document.getElementById('tb').innerHTML=rows.map((t,i)=>{
     const who=store.get('who_'+t.id);
@@ -219,7 +224,7 @@ function draw(){
   document.getElementById('pager').innerHTML=
     `<button data-go="1" ${PG===1?'disabled':''} title="처음">${ar('M17 18l-6-6 6-6M11 18l-6-6 6-6')}</button>`+
     `<button data-go="${PG-1}" ${PG===1?'disabled':''} title="이전">${ar('M15 18l-6-6 6-6')}</button>`+
-    `<input id="pgin" value="${PG}" inputmode="numeric"><span>/ ${pages} 쪽</span>`+
+    `<input id="pgin" value="${PG}" inputmode="numeric"><span>/ ${pages}</span><span class="wpl">${wpLabel}</span>`+
     `<button data-go="${PG+1}" ${PG===pages?'disabled':''} title="다음">${ar('M9 18l6-6-6-6')}</button>`+
     `<button data-go="${pages}" ${PG===pages?'disabled':''} title="끝">${ar('M7 18l6-6-6-6M13 18l6-6-6-6')}</button>`;
 }
