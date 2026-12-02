@@ -48,7 +48,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 /* 목록 영역 */
 .listbg{background:var(--gray);padding:22px 0 40px;border-top:1px solid var(--line)}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
-.search{position:relative;flex:0 1 340px}
+.search{position:relative;flex:0 1 420px}
 .search input{width:100%;height:40px;border:1px solid #cfd3d8;border-radius:4px;padding:0 40px 0 14px;font:inherit;background:#fff}
 .search svg{position:absolute;right:12px;top:11px;color:#555}
 .tools label{color:var(--sub);font-size:13px;display:flex;align-items:center;gap:6px}
@@ -124,7 +124,7 @@ tr.mine td{background:#f4fbf6}
 
 <div class="listbg"><div class="wrap">
   <div class="tools">
-    <div class="search"><input id="q" placeholder="작업명이나 No. 로 찾기">
+    <div class="search"><input id="q" placeholder="작업명 · No. · 쪽으로 찾기 (예: 0006_329, 516665, 12쪽, 3~5쪽)">
       <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
     <label>웹 페이지 당 항목 수
       <select id="ps"><option>10</option><option>30</option><option>50</option><option>100</option><option>500</option><option>1000</option></select></label>
@@ -192,7 +192,10 @@ function kind(w){
 }
 function draw(){
   const q=document.getElementById('q').value.trim();
-  const list=TASKS.filter(t=>(F==='all'||t.st===F)&&(!q||t.name.includes(q)||t.id.includes(q)));
+  // "3쪽", "3~5쪽" 으로 웹 쪽 찾기
+  const pm=q.match(/^(\d+)\s*(?:[~\-]\s*(\d+))?\s*쪽$/);
+  const inPg=t=>{if(t.rank==null)return false;const p=Math.floor(t.rank/PS)+1;const a=Number(pm[1]),b=Number(pm[2]||pm[1]);return p>=Math.min(a,b)&&p<=Math.max(a,b)};
+  const list=TASKS.filter(t=>(F==='all'||t.st===F)&&(!q||(pm?inPg(t):(t.name.includes(q)||t.id.includes(q)))));
   list.sort((a,b)=>(a.rank??1e9)-(b.rank??1e9));
   document.getElementById('cnt').textContent='총 '+list.length+'개';
   // 웹 쪽이 중간에 끊기지 않게: 웹 쪽 묶음을 통째로 담아 10줄 안팎으로 한 쪽을 만듦
