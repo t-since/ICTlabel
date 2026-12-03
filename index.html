@@ -93,6 +93,17 @@ td input.who{width:90px;border:0;border-bottom:1px solid #cfd3d8;padding:4px 2px
 tr.mine td{background:#f4fbf6}
 .foot{color:var(--sub);font-size:12px;margin-top:14px;line-height:1.7}
 .foot code{background:#e6e8eb;padding:1px 5px;border-radius:3px}
+/* 총계·업체별 숫자 */
+.sum{border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:26px}
+.sum table{min-width:0}
+.sum th{background:#f7f8fa;font-size:13px;color:#666;padding:11px 8px}
+.sum td{padding:14px 8px;font-size:22px;color:var(--blue);font-weight:500}
+.sum td.who{font-size:15px;color:var(--ink);text-align:left;padding-left:22px;width:150px}
+.sum tr.tot td{background:#eef4ff}
+.sum tr.tot td.who{font-weight:700}
+.sum tr.bunr td{color:#7a4fd6}
+.sum td small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:3px}
+.sum .gbar{width:130px}
 /* 업체 구별 */
 .vt{display:inline-block;padding:1px 9px;border-radius:3px;font-size:12.5px;font-weight:500;color:#fff}
 .vt.dam{background:#1677ff}
@@ -125,13 +136,7 @@ tr.bun td:nth-child(n){box-shadow:none}
 </div>
 
 <div class="wrap">
-  <div class="stats">
-    <div class="stat"><div class="n v-dam" id="cDam">-</div><div class="l"><span class="vt dam">다모인</span> 몫</div><div class="s" id="cDamSub"></div></div>
-    <div class="stat"><div class="n v-bun" id="cBun">-</div><div class="l"><span class="vt bun">번동</span> 몫</div><div class="s" id="cBunSub"></div></div>
-    <div class="stat"><div class="n" id="cTodo">-</div><div class="l">할 일 (준비·작업중)</div><div class="s" id="cTodoSub"></div></div>
-    <div class="stat"><div class="n" id="cRev">-</div><div class="l">검수 단계</div><div class="s" id="cRevSub"></div></div>
-    <div class="stat"><div class="n" id="cDone">-</div><div class="l">지금까지 작업한 객체</div><div class="s" id="cDoneSub"></div></div>
-  </div>
+  <div class="sum" id="sum"></div>
 </div>
 
 <div class="listbg"><div class="wrap">
@@ -179,23 +184,28 @@ let V='all';
 document.getElementById('fresh').innerHTML=META.webRead
   ?`${IC.refresh}<span>마지막 새로 고침 <b>${esc(META.webRead.slice(5).replace('-','/'))}</b></span><small>평일 9~18시 1시간마다 · F5로 다시 보기</small>`
   :'상태: 엑셀 기준';
-const cntBy=(f)=>{const o={};TASKS.filter(f).forEach(t=>o[t.vendor]=(o[t.vendor]||0)+1);return o};
-const split=o=>`다모인 ${o['다모인']||0} · 번동 ${o['번동']||0}`;
-const BV=META.byVendor||{};
-const sumV=v=>{const b=BV[v]||{d2:0,d3:0};return b.d2+b.d3};
-document.getElementById('cDam').textContent=TASKS.filter(t=>t.vendor==='다모인').length;
-document.getElementById('cBun').textContent=TASKS.filter(t=>t.vendor==='번동').length;
-document.getElementById('cDamSub').textContent='작업한 객체 '+fmt(sumV('다모인'));
-document.getElementById('cBunSub').innerHTML='작업한 객체 '+fmt(sumV('번동'))+(BV['번동']&&BV['번동'].d3n?`<br>(데이터_3 ${BV['번동'].d3n}개 ${fmt(BV['번동'].d3)} 포함)`:'');
-document.getElementById('cTodo').textContent=TASKS.filter(t=>TODO.has(t.st)).length;
-document.getElementById('cTodoSub').textContent=split(cntBy(t=>TODO.has(t.st)));
-document.getElementById('cRev').textContent=TASKS.filter(t=>!TODO.has(t.st)).length;
-document.getElementById('cRevSub').textContent=split(cntBy(t=>!TODO.has(t.st)));
+// 총계 · 다모인 · 번동 표
 {
-  const w=sumV('다모인')+sumV('번동'),k=Number(META.contract)||0;
-  document.getElementById('cDone').textContent=fmt(w);
-  const pct=k?Math.round(w/k*1000)/10:null;
-  document.getElementById('cDoneSub').innerHTML=(pct!=null?`계약 ${fmt(k)}의 ${pct}%<div class="gbar"><i style="width:${Math.min(pct,100)}%"></i></div>`:'')+'다모인 + 번동';
+  const BV=META.byVendor||{};
+  const vs=META.vendors||['다모인'];
+  const k=Number(META.contract)||0;
+  const row=(label,cls,ts,b)=>{
+    const done=b.d2+b.d3;
+    const pct=k?Math.round(done/k*1000)/10:0;
+    const d3=b.d3n?`<small>데이터_3 ${b.d3n}개 ${fmt(b.d3)} 포함</small>`:'';
+    const todo=ts.filter(t=>t.st==='준비').length, ing=ts.filter(t=>t.st==='작업중').length;
+    return `<tr class="${cls}"><td class="who">${label}</td>
+      <td>${ts.length}</td>
+      <td>${todo+ing}<small>준비 ${todo} · 작업중 ${ing}</small></td>
+      <td>${ts.filter(t=>!TODO.has(t.st)).length}</td>
+      <td>${fmt(done)}${d3}</td>
+      <td>${pct}%<div class="gbar"><i style="width:${Math.min(pct,100)}%"></i></div></td></tr>`;
+  };
+  const tot={d2:0,d3:0,d3n:0};vs.forEach(v=>{const b=BV[v]||{};tot.d2+=b.d2||0;tot.d3+=b.d3||0;tot.d3n+=b.d3n||0});
+  document.getElementById('sum').innerHTML=`<table><thead><tr><th style="text-align:left;padding-left:22px">구분</th><th>몫 (작업 수)</th><th>할 일</th><th>검수 단계</th><th>지금까지 작업한 객체</th><th>계약 ${fmt(k)} 대비</th></tr></thead><tbody>`+
+    row('총계','tot',TASKS,tot)+
+    vs.map(v=>row(vtag(v),VCLS[v]==='bun'?'bunr':'',TASKS.filter(t=>t.vendor===v),BV[v]||{d2:0,d3:0,d3n:0})).join('')+
+    `</tbody></table>`;
 }
 document.getElementById('stnote').textContent=META.webRead
   ?('상태·진행률·객체 수는 '+META.webRead+'에 웹에서 읽은 것입니다(번동의 데이터_3 몫 객체는 엑셀 값). 주황 글씨 = 엑셀 이후 바뀐 상태. 표에는 데이터_2 작업만 나옵니다.')
