@@ -209,19 +209,14 @@ document.getElementById('fresh').innerHTML=META.webRead
       <td>${todo+ing}<small>이미지 ${fmt(imgTodo)}장 · 준비 ${todo} · 작업중 ${ing}</small></td>
       <td class="img">${fmt(imgLeft)}<small>진행률 빼고 남은 장수</small></td>
       <td>${revT.length}<small>이미지 ${fmt(imgRev)}장</small></td>
-      <td>${fmt(done)}${d3}</td>
-      <td>${fmt(b.plan||0)}<small>다 끝나면 나올 객체(어림)</small></td>
-      <td>${pct}%<div class="gbar"><i style="width:${Math.min(pct,100)}%"></i></div></td></tr>`;
+      <td>${fmt(done)}${d3}</td></tr>`;
   };
   const tot={d2:0,d3:0,d3n:0,plan:0};vs.forEach(v=>{const b=BV[v]||{};tot.d2+=b.d2||0;tot.d3+=b.d3||0;tot.d3n+=b.d3n||0;tot.plan+=b.plan||0});
-  // 계약까지 더 받아야 할 양 (번동은 다모인 몫을 나눠 받은 것 → 합계로 봄)
-  const need=Math.max(0,k-tot.plan), avg=90;
-  const needTasks=Math.ceil(need/avg), needImg=needTasks*30;
-  document.getElementById('sum').innerHTML=`<table><thead><tr><th style="text-align:left;padding-left:22px">구분</th><th>몫 (작업 수)</th><th>할 일 (작업 수)</th><th>남은 이미지</th><th>검수 단계 (작업 수)</th><th>지금까지 작업한 객체</th><th>계획 객체</th><th>계약 ${fmt(k)} 대비</th></tr></thead><tbody>`+
+  // 계약·계획 객체는 헷갈려서 뺌 (2026-12-03 사용자)
+  document.getElementById('sum').innerHTML=`<table><thead><tr><th style="text-align:left;padding-left:22px">구분</th><th>몫 (작업 수)</th><th>할 일 (작업 수)</th><th>남은 이미지</th><th>검수 단계 (작업 수)</th><th>지금까지 작업한 객체</th></tr></thead><tbody>`+
     row('총계','tot',TASKS,tot)+
     vs.map(v=>row(vtag(v),VCLS[v]==='bun'?'bunr':'',TASKS.filter(t=>t.vendor===v),BV[v]||{d2:0,d3:0,d3n:0,plan:0})).join('')+
-    `</tbody></table>`+
-    (k?`<div class="need"><span>계약 ${fmt(k)} − 계획 ${fmt(tot.plan)} =</span> <b>더 받아야 할 객체 ${fmt(need)}개</b> <span>작업 약 ${fmt(needTasks)}개 · 이미지 약 ${fmt(needImg)}장 (30장에 객체 ${avg}개로 어림) · 번동 몫은 다모인 계약 안에 포함</span></div>`:'');
+    `</tbody></table>`;
 }
 document.getElementById('stnote').textContent=META.webRead
   ?('상태·진행률·객체 수는 '+META.webRead+'에 웹에서 읽은 것입니다(번동의 데이터_3 몫 객체는 엑셀 값). 주황 글씨 = 엑셀 이후 바뀐 상태. 표에는 데이터_2 작업만 나옵니다.')
