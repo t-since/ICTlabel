@@ -174,7 +174,8 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('a.open[data-nm]');if(!a)return;
   const nm=a.dataset.nm;
   const done=()=>{let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#262a31;color:#fff;padding:10px 18px;border-radius:6px;font-size:14px;z-index:99;box-shadow:0 4px 14px rgba(0,0,0,.2)';document.body.appendChild(t)}
-    t.innerHTML=`<b>${esc(nm)}</b> 복사함 · 열린 목록의 작업명 칸에 붙여 넣기(Ctrl+V) 후 Enter`;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',5000)};
+    const pg=a.dataset.pg&&a.dataset.pg!=='-'?` · 또는 아래쪽 쪽 번호 칸에 <b>${esc(a.dataset.pg)}</b>`:'';
+    t.innerHTML=`<b>${esc(nm)}</b> 복사함 · 열린 목록 위 작업명 칸에 붙여 넣기(Ctrl+V) 후 Enter${pg}`;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',5000)};
   try{navigator.clipboard.writeText(nm).then(done,done)}catch(err){done()}
 });
 const STS=['준비','작업중','검수요청','검수중','반려','검수완료','납품완료'];
@@ -281,7 +282,7 @@ function draw(){
       <td>${fmt(t.obj)}</td>
       <td>${kind(t.why)}</td>
       <td><span class="st ${TODO.has(t.st)?'':'done'}">${esc(t.st)}</span>${chg}</td>
-      <td><a class="open" target="_blank" rel="noopener" href="${BASE+t.pid}" data-nm="${esc(t.name)}" title="누르면 작업명이 복사되고 데이터_2 목록이 열립니다 → 작업명 칸에 붙여 넣기(Ctrl+V)">${IC.open}${esc(t.name)}</a></td>
+      <td><a class="open" target="_blank" rel="noopener" href="${BASE+t.pid}" data-nm="${esc(t.name)}" data-pg="${wp(t)}" title="누르면 작업명이 복사되고 데이터_2 목록이 열립니다 → 작업명 칸에 붙여 넣기(Ctrl+V)">${IC.open}${esc(t.name)}</a></td>
       <td><input class="who" data-id="${esc(t.id)}" value="${esc(who)}" placeholder="이름"></td>
     </tr>`}).join('');
   const ar=d=>`<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="${d}"/></svg>`;
