@@ -302,24 +302,32 @@ document.getElementById('q').oninput=()=>{PG=1;draw()};
 const psEl=document.getElementById('ps');
 PS=Number(store.get('ps'))||10;psEl.value=String(PS);
 psEl.onchange=()=>{PS=Number(psEl.value);store.set('ps',PS);draw()};
-// 맡은 사람: 구글 시트(앱스 스크립트)에 모아 모두가 같이 봄
-const WHO_URL='https://script.google.com/macros/s/AKfycbzA8HM8CYcEeoKLq6Rqqwm7i2rm8zwdd4MS10Ytr1EU0GDJOt1BDMd5YA-lQma_KcddQg/exec';
+// 맡은 사람: 파이어베이스 실시간 데이터베이스에 모아 모두가 같이 봄 (who/{작업ID} = {name,task,t}, 바뀐 기록은 log)
+const DB='https://damoin-label-default-rtdb.asia-southeast1.firebasedatabase.app';
 const note=(msg,bad)=>{let n=document.getElementById('whonote');if(!n){n=document.createElement('div');n.id='whonote';n.style.cssText='position:fixed;right:20px;bottom:20px;color:#fff;padding:8px 14px;border-radius:6px;font-size:13px;z-index:99;box-shadow:0 4px 14px rgba(0,0,0,.2)';document.body.appendChild(n)}n.style.background=bad?'#d4380d':'#262a31';n.textContent=msg;n.style.display='block';clearTimeout(n._h);n._h=setTimeout(()=>n.style.display='none',bad?6000:2500)};
 const typing=()=>document.activeElement&&document.activeElement.classList.contains('who');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function pullWho(){fetch(WHO_URL,{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d&&d.ok&&!typing()&&!same(d.who,SHARED)){SHARED=d.who;draw()}}).catch(()=>{})}
+let pending=false;
+function setShared(raw){const o={};Object.entries(raw||{}).forEach(([k,v])=>{if(v&&v.name)o[k]=v.name});if(same(o,SHARED))return;SHARED=o;if(typing())pending=true;else draw()}
+function pullWho(){fetch(DB+'/who.json',{cache:'no-store'}).then(r=>r.json()).then(setShared).catch(()=>{})}
+// 실시간: 누가 바꾸면 바로 다시 읽음
+try{const es=new EventSource(DB+'/who.json');['put','patch'].forEach(k=>es.addEventListener(k,()=>pullWho()))}catch(err){}
+setInterval(pullWho,120000);
+document.getElementById('tb').addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!typing()){pending=false;draw()}},0));
 document.getElementById('tb').addEventListener('change',e=>{
   if(!e.target.classList.contains('who'))return;
-  const inp=e.target,id=inp.dataset.id,nm=inp.value.trim(),task=(TASKS.find(x=>String(x.id)===id)||{}).name||'';
+  const inp=e.target,id=inp.dataset.id,nm=inp.value.trim().slice(0,20),task=(TASKS.find(x=>String(x.id)===id)||{}).name||'',before=SHARED[id]||'';
+  if(nm===before)return;
   if(nm)SHARED[id]=nm;else delete SHARED[id];
   inp.closest('tr').classList.toggle('mine',!!nm);
   note('저장 중…');
-  fetch(WHO_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id,name:nm,task})})
-    .then(r=>r.json()).then(d=>{if(!d||!d.ok)throw 0;note(nm?task+' · '+nm+' 저장됨':task+' · 이름 지움');if(!typing()&&!same(d.who,SHARED)){SHARED=d.who;draw()}})
-    .catch(()=>note('저장 못 함 — 인터넷 연결을 보고 다시 적어 주세요',true));
+  const ts={'.sv':'timestamp'};
+  const save=nm?fetch(DB+'/who/'+id+'.json',{method:'PUT',body:JSON.stringify({name:nm,task,t:ts})}):fetch(DB+'/who/'+id+'.json',{method:'DELETE'});
+  save.then(r=>{if(!r.ok)throw 0;note(nm?task+' · '+nm+' 저장됨':task+' · 이름 지움');
+      fetch(DB+'/log.json',{method:'POST',body:JSON.stringify({t:ts,id,task,before,after:nm})}).catch(()=>{})})
+    .catch(()=>{note('저장 못 함 — 인터넷 연결을 보고 다시 적어 주세요',true);pullWho()});
 });
 document.getElementById('tb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('who'))e.target.blur()});
-setInterval(pullWho,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullWho()});
 draw();pullWho();
 </script>
 </body>
