@@ -91,6 +91,11 @@ td.nm{text-decoration:underline;text-underline-offset:3px}
 .open:hover{background:#f4f6f8}
 td input.who{width:90px;border:0;border-bottom:1px solid #cfd3d8;padding:4px 2px;font:inherit;font-size:13px;text-align:center;background:transparent}
 tr.mine td{background:#f4fbf6}
+.sum td.pctc b{font-size:20px;color:#52c41a}
+.sum .pbar{width:110px;height:6px;background:#e8ebef;border-radius:3px;margin:5px auto 3px;overflow:hidden}
+.sum .pbar i{display:block;height:100%;background:#52c41a}
+.sum tr.bunr .pbar i{background:#7a4fd6}
+.sum tr.bunr td.pctc b{color:#7a4fd6}
 tr.fin td{background:#eef1f4;color:#8a929c}
 td label.fin{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;white-space:nowrap}
 td label.fin input{width:16px;height:16px;cursor:pointer;accent-color:#52c41a}
@@ -221,7 +226,9 @@ document.getElementById('fresh').innerHTML=META.webRead
     const imgTodo=todoT.reduce((a,t)=>a+im(t),0);
     const imgLeft=Math.round(todoT.reduce((a,t)=>a+im(t)*(100-(Number(t.pr)||0))/100,0));
     const imgRev=revT.reduce((a,t)=>a+im(t),0);
+    const pctAll=imgAll?Math.floor((imgAll-imgLeft)/imgAll*1000)/10:0;
     return `<tr class="${cls}"><td class="who">${label}</td>
+      <td class="pctc"><b>${pctAll}%</b><div class="pbar"><i style="width:${pctAll}%"></i></div><small>작업 끝 ${revT.length} / ${ts.length}개</small></td>
       <td>${ts.length}<small>이미지 ${fmt(imgAll)}장</small></td>
       <td>${todo+ing}<small>이미지 ${fmt(imgTodo)}장 · 준비 ${todo} · 작업중 ${ing}</small></td>
       <td class="img">${fmt(imgLeft)}<small>진행률 빼고 남은 장수</small></td>
@@ -230,7 +237,7 @@ document.getElementById('fresh').innerHTML=META.webRead
   };
   const tot={d2:0,d3:0,d3n:0,plan:0};vs.forEach(v=>{const b=BV[v]||{};tot.d2+=b.d2||0;tot.d3+=b.d3||0;tot.d3n+=b.d3n||0;tot.plan+=b.plan||0});
   // 계약·계획 객체는 헷갈려서 뺌 (2026-12-03 사용자)
-  document.getElementById('sum').innerHTML=`<table><thead><tr><th style="text-align:left;padding-left:22px">구분</th><th>몫 (작업 수)</th><th>할 일 (작업 수)</th><th>남은 이미지</th><th>검수 단계 (작업 수)</th><th>지금까지 작업한 객체</th></tr></thead><tbody>`+
+  document.getElementById('sum').innerHTML=`<table><thead><tr><th style="text-align:left;padding-left:22px">구분</th><th title="몫 전체 이미지 중 끝낸 비율 (검수 단계는 다 끝난 것, 준비·작업중은 진행률만큼)">진행률</th><th>몫 (작업 수)</th><th>할 일 (작업 수)</th><th>남은 이미지</th><th>검수 단계 (작업 수)</th><th>지금까지 작업한 객체</th></tr></thead><tbody>`+
     row('총계','tot',TASKS,tot)+
     vs.map(v=>row(vtag(v),VCLS[v]==='bun'?'bunr':'',TASKS.filter(t=>t.vendor===v),BV[v]||{d2:0,d3:0,d3n:0,plan:0})).join('')+
     `</tbody></table>`;
