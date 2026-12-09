@@ -95,6 +95,7 @@ tr.fin td{background:#eef1f4;color:#8a929c}
 td label.fin{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;white-space:nowrap}
 td label.fin input{width:16px;height:16px;cursor:pointer;accent-color:#52c41a}
 td label.fin.off{color:#c0c4ca;cursor:default}
+td label.fin.auto{color:#8a929c;cursor:default}
 .finat{display:block;font-size:11px;color:#52c41a;margin-top:2px}
 .foot{color:var(--sub);font-size:12px;margin-top:14px;line-height:1.7}
 .foot code{background:#e6e8eb;padding:1px 5px;border-radius:3px}
@@ -167,7 +168,7 @@ tr.bun td:nth-child(n){box-shadow:none}
   </table>
   </div>
   <div class="pager" id="pager"></div>
-  <p class="foot">· <span id="stnote"></span><br>· "맡은 사람"에 이름을 적고 Enter, 작업을 끝내면 "작업 끝"을 체크하세요. 모두의 화면에 바로 보입니다(이름을 먼저 적어야 체크할 수 있음).<br>· 새 배분표가 오면 <code>node 작업표_만들기.cjs "엑셀경로"</code> 로 다시 만듭니다.</p>
+  <p class="foot">· <span id="stnote"></span><br>· "맡은 사람"에 이름을 적고 Enter, 작업을 끝내면 "작업 끝"을 체크하세요(준비·작업중만 체크, 검수요청부터는 저절로 끝냄). 모두의 화면에 바로 보입니다(이름을 먼저 적어야 체크할 수 있음).<br>· 새 배분표가 오면 <code>node 작업표_만들기.cjs "엑셀경로"</code> 로 다시 만듭니다.</p>
 </div></div>
 
 <script>
@@ -277,7 +278,7 @@ function draw(){
   const wpLabel=cur.g.length?(cur.g[0].p===cur.g[cur.g.length-1].p?`웹 ${cur.g[0].p}쪽`:`웹 ${cur.g[0].p}~${cur.g[cur.g.length-1].p}쪽`):'';
   const span=rows.map((t,i)=>{if(i>0&&wp(rows[i-1])===wp(t))return 0;let n=1;while(i+n<rows.length&&wp(rows[i+n])===wp(t))n++;return n;});
   document.getElementById('tb').innerHTML=rows.map((t,i)=>{
-    const who=SHARED[t.id]||'';const fin=DONE[t.id];
+    const who=SHARED[t.id]||'';const todo=TODO.has(t.st);const fin=todo?DONE[t.id]:true;
     const pg=span[i]?`<td class="pg" rowspan="${span[i]}">${wp(t)==='-'?'-':wp(t)+'쪽'}</td>`:'';
     const chg=t.xst&&t.xst!==t.st?`<span class="chg">엑셀: ${esc(t.xst)}</span>`:'';
     return `<tr class="${fin?'fin':who?'mine':''} ${VCLS[t.vendor]||''}">
@@ -291,7 +292,7 @@ function draw(){
       <td><span class="st ${TODO.has(t.st)?'':'done'}">${esc(t.st)}</span>${chg}</td>
       <td><a class="open" target="_blank" rel="noopener" href="${BASE+t.pid}" data-nm="${esc(t.name)}" data-pg="${wp(t)}" title="누르면 작업명이 복사되고 데이터_2 목록이 열립니다 → 작업명 칸에 붙여 넣기(Ctrl+V)">${IC.open}${esc(t.name)}</a></td>
       <td><input class="who" data-id="${esc(t.id)}" value="${esc(who)}" placeholder="이름"></td>
-      <td><label class="fin ${who?'':'off'}" title="${who?'작업을 끝냈으면 체크':'이름을 먼저 적어 주세요'}"><input type="checkbox" class="done" data-id="${esc(t.id)}" ${fin?'checked':''} ${who?'':'disabled'}>끝냄</label>${fin?`<span class="finat">${hm(fin)}</span>`:''}</td>
+      <td>${todo?`<label class="fin ${who?'':'off'}" title="${who?'작업을 끝냈으면 체크':'이름을 먼저 적어 주세요'}"><input type="checkbox" class="done" data-id="${esc(t.id)}" ${fin?'checked':''} ${who?'':'disabled'}>끝냄</label>${fin?`<span class="finat">${hm(fin)}</span>`:''}`:`<label class="fin auto" title="웹 상태가 ${esc(t.st)} — 이미 끝난 작업"><input type="checkbox" checked disabled>끝냄</label>`}</td>
     </tr>`}).join('');
   const ar=d=>`<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="${d}"/></svg>`;
   document.getElementById('pager').innerHTML=
